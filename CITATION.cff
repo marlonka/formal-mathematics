@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "For the path mixing result cite the preprint below and include the release tag for the formalization."
+type: software
+title: "Formal Mathematics"
+authors:
+  - family-names: Kaulich
+    given-names: Marlon
+repository-code: "https://github.com/marlonka/formal-mathematics"
+url: "https://github.com/marlonka/formal-mathematics/releases/tag/path-mixing-v1.0.0"
+license: Apache-2.0
+version: "path-mixing-v1.0.0"
+keywords:
+  - Lean
+  - quantum walks
+  - formal verification
+preferred-citation:
+  type: unpublished
+  title: "Uniform average mixing on paths at positive integer times"
+  authors:
+    - family-names: Kaulich
+      given-names: Marlon
+  year: 2026
+  version: "1.0.0"
+  license: CC-BY-4.0
+  notes: "Preprint with a Lean formalization. AI assistance by OpenAI Codex is described in the manuscript."
+  url: "https://github.com/marlonka/formal-mathematics/releases/tag/path-mixing-v1.0.0"

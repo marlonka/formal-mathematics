@@ -1,0 +1,469 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=28mm,top=26mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,xcolor,fancyhdr}
+\usepackage{hyperref}
+\definecolor{blue}{HTML}{153348}
+\definecolor{link}{HTML}{08625E}
+\hypersetup{colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link,
+  pdftitle={Uniform average mixing on paths at positive integer times},
+  pdfauthor={Marlon Kaulich},pdfsubject={Quantum walks and formal verification in Lean}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\itshape Uniform average mixing on paths at positive integer times}
+\fancyhead[R]{\small Marlon Kaulich}
+\fancyfoot[L]{\footnotesize\sffamily\color{blue}PREPRINT \quad December 2026}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{first}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\raggedbottom
+\setlength{\parindent}{1.15em}
+\setlength{\emergencystretch}{1.5em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\ct}{\operatorname{CT}}
+\newcommand{\lean}[1]{\texttt{\small #1}}
+\newcommand{\repo}{https://github.com/marlonka/formal-mathematics}
+\begin{document}
+\thispagestyle{first}
+\begin{center}
+  {\LARGE\bfseries\color{blue} Uniform average mixing on paths\\[4pt]
+   at positive integer times\par}
+  \vspace{12pt}
+  {\large Marlon Kaulich\par}
+  \vspace{3pt}
+  {\small With OpenAI Codex as AI research assistant\par}
+\end{center}
+\begin{abstract}
+We construct a distribution of positive integer readout times that gives
+uniform average mixing for the adjacency walk on the path $P_{q-1}$ whenever
+$q\ge 3$ and $\gcd(q,210)=1$. One distribution works for all initial vertices
+and uses at most $(q-1)^2/4+1$ distinct times. This includes every power
+of a prime at least $11$, as well as products of such powers.
+The construction requires control of phase monomials only through weight ten.
+A finite convolution gives their exact constant terms. A positive polynomial
+in the squared modulus of the phase sum then sets the required pairwise
+correlations. The proof in Lean includes the reduction from the matrix
+exponential and the bound on the number of times.
+\end{abstract}
+
+\section{The result}
+Let $A$ be the adjacency matrix of the unweighted path on vertices
+$1,\ldots,N$, so $A_{ab}=\ind_{|a-b|=1}$. In the continuous-time quantum
+walk $U(t)=\exp(\ii tA)$, a measurement at time $t$ gives transition
+probability $|U(t)_{ab}|^2$. A single time distribution must give a uniform outcome for every starting vertex.
+
+\begin{theorem}\label{thm:main}
+Let $q\ge3$ be an integer with $\gcd(q,210)=1$ and put $N=q-1$.
+There are $1\le k\le N^2/4+1$ distinct positive integers $t_1,\ldots,t_k$
+and real weights $p_1,\ldots,p_k>0$ with $\sum_h p_h=1$ such that
+\begin{equation}\label{eq:uam}
+  \sum_{h=1}^k p_h\,\big|\big(\exp(\ii t_h A)\big)_{ab}\big|^2
+  =\frac{1}{N}\qquad(1\le a,b\le N).
+\end{equation}
+\end{theorem}
+
+Baptista, Coutinho and Marques \cite{BCM} studied mixing under general
+time distributions. Kang \cite{Kang} proved existence on paths when $q$
+is prime, twice a prime, or a power of two. Viren \cite{Viren} calls
+these cases (K1), gives a classification through $N=63$ together with
+Kang's results, and asks in Section~7 for a uniform construction on an
+infinite family outside (K1). Theorem~\ref{thm:main} answers this part
+of the question, for instance with $q=11^r$ for every $r\ge2$.
+It leaves the general parity-collision conjecture
+\cite[Conjecture~1.5]{Viren} unresolved.
+
+\paragraph{Methodology.}
+Kaulich initiated the investigation and requested a reproducible formal
+proof. OpenAI Codex developed the mathematical argument, wrote the Lean
+formalization, ran the checks and drafted this manuscript. Section~\ref{sec:lean}
+specifies what the formal verification covers. This is a preprint.
+
+\newpage
+\section{Two phase moments suffice}\label{sec:path}
+Write $q=2m+1$, $N=2m$, and fix $\zeta=\exp(2\pi\ii/q)$. For $1\le j\le m$
+put
+\[
+  r_j=\zeta^j,\qquad \lambda_j=r_j+r_j^{-1},\qquad
+  z_j(t)=\exp(\ii t\lambda_j).
+\]
+The $\lambda_j$ are the even-indexed eigenvalues $2\cos(2\pi j/q)$.
+They need not be positive. The other eigenvalues are their negatives.
+We give a direct form of the sufficiency argument of Kang \cite{Kang}
+and Viren \cite[Proposition~2.5]{Viren} to make the link to \eqref{eq:uam}
+explicit.
+
+\begin{proposition}\label{prop:phase}
+A time distribution $\nu$ gives uniform average mixing if
+\begin{equation}\label{eq:target}
+ \E_\nu[z_i z_j]=0 \quad (1\le i,j\le m),\qquad
+ \E_\nu[z_i\overline{z_j}]=-\frac1N\quad(i\ne j).
+\end{equation}
+\end{proposition}
+\begin{proof}
+For vertices $a,b$ define
+\[
+ d_j(a)=r_j^a-r_j^{-a},\qquad
+ W_j(a,b)=-\frac{d_j(a)d_j(b)}{2q},\qquad e=(-1)^{a+b}.
+\]
+Each $W_j$ is real. Put $\delta=\ind_{a=b}$ and $\epsilon=\ind_{a+b=q}$.
+With the arguments $a,b$ suppressed, we claim that
+\begin{equation}\label{eq:W}
+ \sum_j W_j=\frac{\delta-\epsilon}{2},\qquad
+ \sum_j W_j^2=\frac{2+\delta+\epsilon}{4q}.
+\end{equation}
+Indeed, for $u^q=1$ the sum of $C_j(u)=u^j+u^{-j}$ over $j=1,\ldots,m$
+is $q\ind_{u=1}-1$, by the geometric series. Set $x=\zeta^a$ and $y=\zeta^b$.
+Then $d_j(a)d_j(b)=C_j(xy)-C_j(x/y)$, and its square is
+\[
+ C_j((xy)^2)+C_j((x/y)^2)-2C_j(x^2)-2C_j(y^2)+4.
+\]
+Neither $x$ nor $y$ is $1$. Squaring is injective on the $q$-th roots, so
+summing both identities gives \eqref{eq:W}.
+
+The vector $d_j$ vanishes at $0,q$ and satisfies
+$d_j(a-1)+d_j(a+1)=\lambda_j d_j(a)$. Alternating its signs changes
+the eigenvalue to $-\lambda_j$. Thus the matrices with entries $W_j(a,b)$
+and $(-1)^{a+b}W_j(a,b)$ have columns of the respective eigenvalues.
+Their sum over both signs and all $j$ is the identity by \eqref{eq:W},
+since $e=1$ on the diagonal and $e=-1$ on the reversed diagonal.
+Applying the exponential series gives
+\begin{equation}\label{eq:expansion}
+ U(t)_{ab}=\sum_j W_j\big(z_j(t)+e\,\overline{z_j(t)}\big).
+\end{equation}
+Now $\E_\nu[z_j\overline{z_j}]=1$ and $\delta\epsilon=0$ since $q$ is odd.
+Expanding the squared modulus and inserting \eqref{eq:target} and
+\eqref{eq:W} gives
+\[
+ \E_\nu |U(t)_{ab}|^2
+ =2(1+1/N)\sum_jW_j^2-\frac2N\Big(\sum_j W_j\Big)^2
+ =\frac{2+\delta+\epsilon-(\delta-\epsilon)^2}{2N}=\frac1N .
+ \qedhere
+\]
+\end{proof}
+\newpage
+\section{Excluding short relations}\label{sec:roots}
+We count distinct roots in a relation, regardless of the magnitudes
+of their coefficients. For background on rational relations between
+roots of unity see Mann \cite{Mann}. We prove the precise bound we use.
+
+\begin{lemma}\label{lem:sparse}
+Let $n\ge1$ have no prime divisor below $11$. Let $S$ be a nonempty
+set of at most $20$ distinct $n$-th roots of unity, with nonzero
+integer coefficients $c_x$ satisfying $\sum_{x\in S}c_x x=0$.
+Then $|S|$ is a prime divisor of $n$.
+\end{lemma}
+\begin{proof}
+Induct on $n$. There is no such relation for $n=1$. Write $n=dp$ for
+a prime $p$. For any $k$ coprime to $n$ one has $\sum_x c_x x^k=0$.
+Indeed, writing the roots as powers of a fixed primitive root turns
+the sum into a rational polynomial vanishing there. The cyclotomic
+polynomial divides it, so it vanishes at every primitive root.
+
+For $0\le b<p$ let $S_b=\sum_x c_x x^{1+db}$. The exponent is coprime
+to $d$, so $S_b$ vanishes unless $p\mid 1+db$. This exception is
+impossible if $p\mid d$, and otherwise occurs at one index.
+For each $p$-th root $y$ put $T_y=\{x\in S:x^d=y\}$. Summing the
+geometric progression with ratio $x^d/y$ gives
+\begin{equation}\label{eq:fiber}
+ p\sum_{x\in T_y} c_xx=\sum_{b=0}^{p-1} S_b y^{-b}.
+\end{equation}
+
+If every $S_b$ vanishes, divide the roots of each nonempty $T_y$ by
+one of its elements. This gives a relation on distinct $d$-th roots.
+By induction its support has prime size at least $11$ dividing $d$.
+Only one fiber can be nonempty since $|S|\le20$, proving the claim.
+
+Otherwise let $S_b\ne0$. Multiply the roots of $T_y$ by $y^b$.
+Each resulting root $x^{1+db}$ is a $d$-th root because $p\mid 1+db$.
+Within a fiber this multiplication is injective. By \eqref{eq:fiber}
+all $p$ transformed sums equal $S_b/p\ne0$. Hence all fibers are
+nonempty, and at least one is a singleton since $2p>20$.
+
+Subtract its transformed sum from that of any other fiber. The latter
+has at most $20-(p-1)$ elements. After equal roots are combined and
+zero coefficients removed, the support has size at most $22-p$.
+If nonempty, its size is a prime divisor of $d$ at least $11$, by
+induction. This forces $p=11$ and size $11$, contrary to $p\nmid d$.
+Thus every transformed fiber agrees coefficient by coefficient with
+the singleton. In particular $|S|=p$.
+\end{proof}
+
+\begin{corollary}\label{cor:free}
+Under the hypotheses of Theorem~\ref{thm:main}, if $v\in\Z^m$,
+$\sum_j|v_j|\le10$ and $\sum_j v_j\lambda_j=0$, then $v=0$.
+\end{corollary}
+\begin{proof}
+Each nonzero $v_j$ contributes two roots, $r_j$ and $r_j^{-1}$.
+These pairs are disjoint. A nonzero relation would have even support
+of size at most $20$, contradicting Lemma~\ref{lem:sparse}.
+\end{proof}
+
+\newpage
+\section{Exact sampling at integer times}\label{sec:sampling}
+For $v\in\Z^m$ write $z^v=\prod_j z_j^{v_j}$ and call $\|v\|_1$ its
+weight. Let $\ct$ denote the constant coefficient of a Laurent polynomial
+in the phase variables, with $\overline{z_j}$ interpreted as $z_j^{-1}$.
+
+\begin{lemma}\label{lem:sample}
+There is a finitely supported probability law $\mu$ on positive integers
+such that for every Laurent polynomial $F$ of weight at most ten,
+\begin{equation}\label{eq:ct}
+  \E_\mu F(z(t))=\ct F .
+\end{equation}
+Here the weight of $F$ is the largest weight among its monomials.
+\end{lemma}
+\begin{proof}
+For $0<\|v\|_1\le10$ put $u_v=\exp(\ii\sum_jv_j\lambda_j)$.
+Its exponent is algebraic since the $r_j$ are roots of unity, and
+nonzero by Corollary~\ref{cor:free}. The Hermite--Lindemann theorem
+makes $u_v$ transcendental. In particular $u_v\ne1$, and $|u_v|=1$.
+
+For any $u$ on the unit circle other than $1$, choose $k\ge1$ with
+$\operatorname{Re}(u^k)\le0$. To see that such a $k$ exists, square
+repeatedly. For a point $w$ with positive real part,
+\[
+ 1-\operatorname{Re}(w^2)
+ =2(1-\operatorname{Re}w)(1+\operatorname{Re}w)
+ \ge2(1-\operatorname{Re}w).
+\]
+The initial deficit is positive and cannot double indefinitely.
+Writing $a=-2\operatorname{Re}(u^k)\ge0$, we have
+$1+a u^k+u^{2k}=0$. The law
+\[
+  \frac{\delta_1+a\delta_{1+k}+\delta_{1+2k}}{2+a}
+\]
+therefore has zero average of $u^t$, where $\delta_s$ is unit mass at $s$.
+
+Convolve one such law for each of the finitely many $u_v$.
+For independent summands the expectation of $u^{t_1+t_2}$ is the
+product of the expectations. Each unwanted monomial
+$z(t)^v=u_v^t$ now has zero average. The constant monomial has
+average one. Linearity gives \eqref{eq:ct}.
+\end{proof}
+
+\subsection*{The first five moments}
+Set $X_s=|z_1+\cdots+z_s|^2$ for $0\le s\le m$, and
+$M_k(s)=\E_\mu X_s^k$ for $0\le k\le5$. The weight bound in
+\eqref{eq:ct} applies because $2k\le10$. Each power of $X_s$ contributes
+two phase factors. In expanding the two
+$k$-th powers for $X_{s+1}^k$, a constant term requires equally many
+copies of $z_{s+1}$ and its inverse. Thus
+\begin{equation}\label{eq:rec}
+ M_k(s+1)=\sum_{a=0}^k\binom{k}{a}^2 M_{k-a}(s),
+ \qquad M_k(0)=\ind_{k=0}.
+\end{equation}
+These identities are exact even though the orbit $t\mapsto z(t)$
+can be contained in a proper subtorus. No independence of the phases
+is assumed.
+
+\newpage
+\section{A positive polynomial that fixes the correlations}\label{sec:tilt}
+Put $X=X_m$ and $M_k=M_k(m)$. Substitution in \eqref{eq:rec} gives
+\begin{align*}
+ M_0&=1, & M_1&=m, & M_2&=2m^2-m .
+\end{align*}
+\vspace{-1.2em}
+\begin{align*}
+ M_3&=6m^3-9m^2+4m,\\
+ M_4&=24m^4-72m^3+82m^2-33m,\\
+ M_5&=120m^5-600m^4+1250m^3-1225m^2+456m .
+\end{align*}
+For any real polynomial $G$ of degree at most four, $z_i z_jG(X)$
+has weight at most ten. Each monomial has exponent sum two, so
+$\E_\mu[z_i z_jG(X)]=0$, including when $i=j$. Also
+$\E_\mu[z_i\overline{z_j}G(X)]$ is the same for every ordered pair
+$i\ne j$, since constant-term extraction is invariant under permutation.
+Summing over all pairs and removing the diagonal yields
+\begin{equation}\label{eq:pair}
+ m(m-1)\E_\mu[z_i\overline{z_j}G(X)]=\E_\mu[(X-m)G(X)]
+ \qquad(i\ne j).
+\end{equation}
+
+For $G>0$ define $\nu$ by multiplying the masses of $\mu$ by
+$G(X)/\E_\mu G(X)$. Equation \eqref{eq:pair} turns the desired
+off-diagonal correlation $-1/(2m)$ into a scalar condition
+\begin{equation}\label{eq:scalar}
+ \E_\mu[(2X-m-1)G(X)]=0 .
+\end{equation}
+The arithmetic hypothesis gives $m\ge5$, so $m-1>0$.
+
+\begin{proposition}\label{prop:weight}
+The polynomial $G(X)=Q(X)^2+B$, where
+\[
+ Q(X)=X^2-10mX+18m^2,\qquad
+ B=m(20m^3+180m^2-154m+945),
+\]
+is strictly positive on $\R$ and satisfies \eqref{eq:scalar}.
+Consequently the law $\nu$ satisfies \eqref{eq:target}.
+\end{proposition}
+\begin{proof}
+As $\E_\mu(2X-m-1)=m-1$, a constant offset can correct the
+moment of the square. Expand
+\[
+ Q(X)^2=X^4-20mX^3+136m^2X^2-360m^3X+324m^4 .
+\]
+The displayed moments give
+\begin{align*}
+ \E_\mu[(2X-m-1)Q(X)^2]&=-(m-1)B,\\
+ \E_\mu G(X)&=8m(20m^3+19m^2-19m+114).
+\end{align*}
+Here $B>0$ since $180m^2-154m>0$ for $m\ge1$. The first identity
+gives \eqref{eq:scalar}. The zero averages above and \eqref{eq:pair}
+then give both parts of \eqref{eq:target}.
+\end{proof}
+
+The choice of $Q$ can be motivated at leading order. For $Y=X/m$,
+the five moments tend to $k!$ as $m$ grows. Under these limiting
+moments the square of $Y^2-10Y+18$ has mean $140$, and multiplying
+it by $Y$ gives mean $60$. The ratio $3/7$ is below the target
+$(m+1)/(2m)$ in the limit, leaving room for a positive constant.
+The exact calculation above controls every finite $m$ in the theorem.
+\newpage
+\section{Reducing the number of times}\label{sec:compress}
+The convolution in Lemma~\ref{lem:sample} can have many more atoms
+than are needed to reproduce the transition probabilities. We give
+the dimension count and the elimination argument explicitly.
+
+\begin{lemma}\label{lem:compress}
+On any path with $N=2m$ vertices, a finite probability law on
+positive integers can be replaced by one on at most $m^2+1$ distinct
+positive integers with strictly positive masses, preserving the
+expected transition probability for every pair of vertices.
+\end{lemma}
+\begin{proof}
+For each time $t$ form a real $m$-by-$m$ array $f(t)$ by recording
+\[
+  f_{ij}(t)=
+  \begin{cases}
+     \operatorname{Re}(z_i(t)z_j(t)) & i\le j,\\
+     \operatorname{Re}(z_i(t)\overline{z_j(t)}) & i>j.
+  \end{cases}
+\]
+To see why these entries suffice, put $F=\sum_j W_j z_j$ for fixed
+vertices. Equation~\eqref{eq:expansion} gives
+\[
+   |F+e\overline F|^2=2|F|^2+2e\operatorname{Re}(F^2).
+\]
+The real parts of $z_i\overline{z_j}$ are symmetric in $i,j$ and
+equal one on the diagonal. The real parts of $z_i z_j$ are symmetric
+as well. Since the $W_j$ are real, the expectation of the right-hand
+side depends only on the expected array and the total mass.
+
+Append a coordinate one to each array, obtaining vectors
+$v_h=(1,f(t_h))\in\R^{m^2+1}$. Discard zero masses. If the remaining
+vectors are dependent, choose a nonzero real relation $\sum_h c_hv_h=0$
+and change its sign if necessary so some $c_h>0$. Put
+\[
+   r=\min_{c_h>0}\frac{p_h}{c_h},\qquad p'_h=p_h-r c_h .
+\]
+Each $p'_h\ge0$, at least one is zero, and $\sum_h p'_hv_h=\sum_h p_hv_h$.
+Deleting zero masses strictly decreases the number of terms.
+Iteration ends with linearly independent vectors. There are at most
+$m^2+1$ of them, and equal times would have yielded equal vectors.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Lemma~\ref{lem:sample} and Proposition~\ref{prop:weight} give a finite
+law on positive integers satisfying \eqref{eq:target}.
+Proposition~\ref{prop:phase} gives \eqref{eq:uam}. Lemma~\ref{lem:compress}
+preserves \eqref{eq:uam} and gives $k\le m^2+1=N^2/4+1$.
+\end{proof}
+
+\paragraph{Example.}
+For $q=121$ the eleven powers $\zeta^{1+11a}$, $0\le a\le10$,
+sum to zero. Their exponents are $1$ modulo $11$, so the inverses
+are disjoint from the original list. Adding the conjugate relation
+therefore gives a relation among eleven distinct $\lambda_j$ with
+all coefficients one. Corollary~\ref{cor:free} excludes every shorter
+relation by weight. This illustrates how the argument applies in the
+presence of rational dependence. For $P_{120}$ it gives at most
+$3\,601$ times, with no bound here on the largest time.
+
+\newpage
+\section{Formal verification and scope}\label{sec:lean}
+The Lean~4 project uses Mathlib \cite{Lean,Mathlib}.
+The formal name of Theorem~\ref{thm:main} is
+\lean{PathMixing.uniform\_path\_mixing\_bounded}.
+Its statement uses \lean{NormedSpace.exp} on complex matrices over
+\lean{Fin (q - 1)}. A second file, \lean{Verify.lean}, spells out
+the matrix and all quantifiers directly in terms of Mathlib and
+checks the theorem against that statement. Adding one to the Lean
+vertex index gives the convention in Section~\ref{sec:path}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Mathematical step & Selected Lean declarations in \lean{PathMixing}\\
+\midrule
+Path expansion and mixing & \lean{walk\_entry}, \lean{average\_entry}\\
+Short relations & \lean{sparse\_roots}, \lean{eig\_free}\\
+Integer sampling & \lean{exact\_quadrature}, \lean{exact\_exists}\\
+Moments and reweighting & \lean{moments}, \lean{corr\_identity}, \lean{moment\_law}\\
+Support size & \lean{compress\_path}\\
+Unbounded family outside (K1) & \lean{beyond\_K1}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The project pins Lean 4.37.0-rc2 and its Mathlib revision. The theorem
+depends on the standard axioms \lean{propext}, \lean{Classical.choice}
+and \lean{Quot.sound}. The
+\href{\repo/tree/path-mixing-v1.0.0/path-mixing}{versioned repository}
+provides the build instructions and export checks.
+The kernel verifies the formal propositions. The literature comparison,
+the illustrative calculation for $q=121$ and the exposition are separate
+from that check.
+
+The construction proves existence. It does not determine the minimum
+support or supply practical sampling schedules. No conclusion follows
+from this theorem alone when $q$ is divisible by $2,3,5$ or $7$.
+For example $P_{64}$ has $q=65$ and lies outside its scope.
+
+\begin{thebibliography}{9}
+\small
+\raggedright
+\setlength{\itemsep}{3pt}
+\bibitem{BCM}
+P.~Baptista, G.~Coutinho and V.~Marques.
+Unexpected averages of mixing matrices.
+\emph{Quantum Information Processing} \textbf{23} (2024), article 272.
+\href{https://doi.org/10.1007/s11128-024-04480-0}{doi:10.1007/s11128-024-04480-0}.
+\bibitem{Kang}
+M.~Kang.
+Arithmetic of Bohr frequencies governs uniform mixing in randomly timed
+quantum spin chains. Preprint (2026).
+\href{https://arxiv.org/abs/2609.14463v1}{arXiv:2609.14463v1}.
+\bibitem{Viren}
+S.~Viren.
+Uniform average mixing on paths: computer-assisted certificates and
+classification up to 63 vertices. Preprint (2026).
+\href{https://arxiv.org/abs/2612.12347v2}{arXiv:2612.12347v2}.
+\bibitem{Mann}
+H.~B.~Mann.
+On linear relations between roots of unity.
+\emph{Mathematika} \textbf{12} (1965), 107--117.
+\href{https://doi.org/10.1112/S0025579300005210}{doi:10.1112/S0025579300005210}.
+\bibitem{Lean}
+L.~de Moura and S.~Ullrich.
+The Lean 4 theorem prover and programming language.
+\emph{CADE 28} (2021).
+\href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.
+\bibitem{Mathlib}
+The mathlib Community.
+The Lean mathematical library. \emph{CPP} (2020).
+\href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
+\end{thebibliography}
+
+\vfill
+\noindent{\footnotesize\color{blue}Marlon Kaulich \quad
+\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}
+\hfill Formalization and verification scripts under Apache 2.0}
+\end{document}
