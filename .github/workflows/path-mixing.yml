@@ -1,0 +1,81 @@
+name: Check path mixing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "path-mixing/**"
+      - ".github/workflows/path-mixing.yml"
+  pull_request:
+    paths:
+      - "path-mixing/**"
+      - ".github/workflows/path-mixing.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: path-mixing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  formalization:
+    name: Lean build, statement and kernel replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: path-mixing/lean
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lean 4.37.0-rc2 from the pinned release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 4 -o lean.tar.zst \
+            https://github.com/leanprover/lean4/releases/download/v4.37.0-rc2/lean-4.37.0-rc2-linux.tar.zst
+          echo "21f6c1950765a2fcfd34d9925904fe0032f85ca0601df147037b38b3fe0a1ce6  lean.tar.zst" | sha256sum -c -
+          mkdir -p lean
+          tar --zstd -xf lean.tar.zst -C lean --strip-components=1
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: Check proofs, statement and axiom lists
+        run: |
+          bash check.sh
+          git diff --exit-code -- lake-manifest.json
+      - name: Replay both theorems with their dependencies
+        run: |
+          lake env leanexport PathMixing -- PathMixing.uniform_path_mixing_bounded PathMixing.beyond_K1 > "$RUNNER_TEMP/proof.ndjson"
+          leanchecker --from-export "$RUNNER_TEMP/proof.ndjson"
+
+  paper:
+    name: Typeset the preprint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: path-mixing/paper
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Tectonic 0.17.0
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 4 -o tectonic.tar.gz \
+            'https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-gnu.tar.gz'
+          echo "1a715688baf591e650c8aeb160ae934e181685eecbb38b317de30b269ac5d606  tectonic.tar.gz" | sha256sum -c -
+          tar -xzf tectonic.tar.gz
+      - name: Compile into a clean output directory
+        env:
+          SOURCE_DATE_EPOCH: "1796947200"
+        run: |
+          mkdir -p "$RUNNER_TEMP/paper"
+          "$RUNNER_TEMP/tectonic" --keep-logs --outdir "$RUNNER_TEMP/paper" path-mixing.tex
+          test -s "$RUNNER_TEMP/paper/path-mixing.pdf"
+          if grep -E 'Overfull|undefined references|There were undefined citations' "$RUNNER_TEMP/paper/path-mixing.log"; then
+            exit 1
+          fi
