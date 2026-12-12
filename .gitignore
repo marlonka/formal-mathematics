@@ -1,0 +1,23 @@
+# Generated Lean files and local proof exports
+.lake/
+*.olean
+*.ilean
+*.ndjson
+*.ndjson.gz
+
+# Manuscript build files
+*.aux
+*.out
+*.log
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.toc
+*.xdv
+*.bbl
+*.blg
+
+# Local files
+.DS_Store
+.vscode/
+__pycache__/

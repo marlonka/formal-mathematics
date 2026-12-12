@@ -1,0 +1,63 @@
+Lean (version 4.37.0-rc2, x86_64-w64-windows-gnu, commit 97c12b4b3a30da846df0acb6ea9bedffa21428ea, Release)
+Mathlib 0c200c9b54fe785fbaeea52be8f47c60245788bc
+✔ [7345/7381] Built PathMixing.Roots (2.2s)
+✔ [7347/7381] Built PathMixing.Sampling (2.7s)
+✔ [7349/7381] Built PathMixing.Sparse (2.4s)
+✔ [7351/7381] Built PathMixing.Fourier (1.0s)
+✔ [7353/7381] Built PathMixing.Compress (2.2s)
+✔ [7355/7381] Built PathMixing.Expand (1.9s)
+✔ [7357/7381] Built PathMixing.Moments (2.6s)
+✔ [7359/7381] Built PathMixing.Symmetry (1.8s)
+✔ [7361/7381] Built PathMixing.Density (2.1s)
+✔ [7363/7381] Built PathMixing.Spectrum (1.7s)
+✔ [7365/7381] Built PathMixing.Projectors (1.7s)
+✔ [7367/7381] Built PathMixing.Average (1.5s)
+✔ [7369/7381] Built PathMixing.Path (1.6s)
+✔ [7371/7381] Built PathMixing.Mixing (1.5s)
+✔ [7373/7381] Built PathMixing.Preserve (1.5s)
+✔ [7375/7381] Built PathMixing.Bound (1.4s)
+✔ [7377/7381] Built PathMixing.Family (1.3s)
+✔ [7379/7381] Built PathMixing (1.3s)
+Build completed successfully (7381 jobs).
+checked_statement (q : ℕ) (hq : 3 ≤ q) (hc : q.Coprime 210) :
+  have N := q - 1;
+  have A := Matrix.of fun a b => if ↑a + 1 = ↑b ∨ ↑b + 1 = ↑a then 1 else 0;
+  ∃ k t p,
+    0 < k ∧
+      k ≤ N ^ 2 / 4 + 1 ∧
+        Function.Injective t ∧
+          (∀ (j : Fin k), 0 < t j) ∧
+            (∀ (j : Fin k), 0 < p j) ∧
+              ∑ j, p j = 1 ∧ ∀ (a b : Fin N), ∑ j, p j * ‖NormedSpace.exp ((↑(t j) * I) • A) a b‖ ^ 2 = 1 / ↑N
+PathMixing.beyond_K1 (B : ℕ) :
+  ∃ q,
+    B < q ∧
+      3 ≤ q ∧
+        q.Coprime 210 ∧ ¬Nat.Prime q ∧ (∀ (p : ℕ), q ≠ 2 * p) ∧ (∀ (r : ℕ), q ≠ 2 ^ r) ∧ PathMixing.UniformPath (q - 1)
+'PathMixing.uniform_path_mixing_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathMixing.beyond_K1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'checked_statement' depends on axioms: [propext, Classical.choice, Quot.sound]
+Exporting the two theorems with their full dependency closure.
+Export SHA256 A9404ED9E051403092338800E8FE14BEC3E079E0216429A69C4233974545F648
+Running nanoda_bin
+nanoda_bin OK
+Running con-ron
+con-ron: accepted 55582 declarations (--verified)
+con-ron OK
+Running con-leche
+con-leche: stats: phases: parse 0.3s (index 0.0s), check 2.0s
+con-leche: stats: check pool: 2.089s wall, 16 workers, 55582 records, busy 33.012s (98.7%); tail 0.026s after the last start, 16 busy then, 0.067s worker-time in it (15.9%)
+con-leche: accepted 55582 declarations (--verified)
+con-leche OK
+Running lean4lean
+[anonymous]:thmDecl IntermediateField.algHomAdjoinIntegralEquiv_symm_apply_gen: lean4lean took 43422
+[anonymous]:thmDecl Polynomial.iterate_derivative_map: lean4lean took 11355
+checked 55579 declarations
+lean4lean OK
+Running leanchecker
+Lean default kernel accepts the solution
+leanchecker OK
+Running leanchecker-paranoid
+Lean default kernel accepts the solution
+leanchecker-paranoid OK
+PathMixing verification passed.
